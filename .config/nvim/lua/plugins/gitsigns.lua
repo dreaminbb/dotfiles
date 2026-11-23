@@ -8,8 +8,11 @@ return {
 				-- 他の設定項目...
 
 				on_attach = function(bufnr)
+					if vim.bo[bufnr].buftype ~= "" then
+						return false
+					end
 					-- 無視したいファイルタイプを定義
-					local ignored_filetypes = { "markdown", "floggraph", "toggleterm" }
+					local ignored_filetypes = { "markdown", "floggraph", "toggleterm", "snacks_terminal" }
 					local ft = vim.bo[bufnr].filetype
 
 					-- 現在のバッファのファイルタイプが含まれている場合は false を返して終了

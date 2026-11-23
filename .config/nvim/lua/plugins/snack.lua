@@ -20,8 +20,38 @@ return {
 		statuscolumn = { enabled = true },
 		words = { enabled = true },
 
+		styles = {
+			float = {
+				border = "rounded",
+			},
+		},
+
 		lazygit = {
 			configure = false, -- snacks による Lazygit の自動設定・テーマ同期・統合をオフ
+			win = {
+				position = "float",
+				border = "rounded",
+				width = 0.9,
+				height = 0.9,
+				bo = {
+					scrollback = 1, -- TUI のためスクロール履歴を溜めない
+					bufhidden = "wipe", -- 閉じたときにバッファを裏に残さず完全破棄
+				},
+			},
+		},
+
+		terminal = {
+			win = {
+				bo = {
+					scrollback = 2000,
+				},
+				keys = {
+					nav_h = { "<C-w>h", "<cmd>TmuxNavigateLeft<cr>", mode = "t", desc = "Move left" },
+					nav_j = { "<C-w>j", "<cmd>TmuxNavigateDown<cr>", mode = "t", desc = "Move down" },
+					nav_k = { "<C-w>k", "<cmd>TmuxNavigateUp<cr>", mode = "t", desc = "Move up" },
+					nav_l = { "<C-w>l", "<cmd>TmuxNavigateRight<cr>", mode = "t", desc = "Move right" },
+				},
+			},
 		},
 	},
 
@@ -477,19 +507,209 @@ return {
 			end,
 			desc = "Dismiss All Notifications",
 		},
+		-- Terminal
 		{
-			"<c-/>",
+			"<c-\\>",
 			function()
-				Snacks.terminal()
+				if vim.v.count > 0 then
+					Snacks.terminal.toggle(nil, {
+						count = vim.v.count,
+						win = { position = "bottom", height = 0.3 },
+					})
+					return
+				end
+				-- 表示中のターミナルがあればすべて隠す
+				local visible = vim.tbl_filter(function(t)
+					return t:win_valid()
+				end, Snacks.terminal.list())
+				if #visible > 0 then
+					for _, t in ipairs(visible) do
+						t:hide()
+					end
+					return
+				end
+				-- 非表示の分割ターミナルがあれば再表示、なければ1番を水平分割で開く
+				local hidden = vim.tbl_filter(function(t)
+					return t.opts.position ~= "float"
+				end, Snacks.terminal.list())
+				table.sort(hidden, function(a, b)
+					local ia = vim.b[a.buf] and vim.b[a.buf].snacks_terminal and vim.b[a.buf].snacks_terminal.id or 99
+					local ib = vim.b[b.buf] and vim.b[b.buf].snacks_terminal and vim.b[b.buf].snacks_terminal.id or 99
+					return ia < ib
+				end)
+				if #hidden > 0 then
+					for _, t in ipairs(hidden) do
+						t:show()
+					end
+					hidden[1]:focus()
+				else
+					Snacks.terminal.toggle(nil, {
+						count = 1,
+						win = { position = "bottom", height = 0.3 },
+					})
+				end
 			end,
+			mode = { "n", "t" },
 			desc = "Toggle Terminal",
 		},
 		{
-			"<c-_>",
+			"<leader>th",
 			function()
-				Snacks.terminal()
+				if vim.v.count > 0 then
+					Snacks.terminal.toggle(nil, {
+						count = vim.v.count,
+						win = { position = "bottom", height = 0.3 },
+					})
+					return
+				end
+				local terms = Snacks.terminal.list()
+				local bottom_visible = false
+				local used = {}
+				for _, t in ipairs(terms) do
+					local info = vim.b[t.buf] and vim.b[t.buf].snacks_terminal
+					if info and not info.env and info.id then
+						used[info.id] = t
+					end
+					if t:win_valid() and t.opts.position == "bottom" then
+						bottom_visible = true
+					end
+				end
+				-- まだ下にターミナルが表示されていなければ既存の水平ターミナルをすべて表示（なければ1番を作成）
+				if not bottom_visible then
+					local shown = nil
+					for id = 1, 20 do
+						if used[id] then
+							used[id]:show()
+							shown = shown or used[id]
+						end
+					end
+					if shown then
+						shown:focus()
+						return
+					end
+					Snacks.terminal.open(nil, {
+						count = 1,
+						win = { position = "bottom", height = 0.3 },
+					})
+					return
+				end
+				-- すでに下にターミナルが開いている場合は、非表示の水平ターミナルがあればそれを表示し、なければ新しい番号で追加分割（スタック）して開く
+				for id = 1, 20 do
+					if used[id] and not used[id]:win_valid() then
+						used[id]:show():focus()
+						return
+					end
+				end
+				local next_id = 1
+				while used[next_id] do
+					next_id = next_id + 1
+				end
+				Snacks.terminal.open(nil, {
+					count = next_id,
+					win = { position = "bottom", height = 0.3 },
+				})
 			end,
-			desc = "which_key_ignore",
+			desc = "Terminal Horizontal ( Open / Split )",
+		},
+		{
+			"<leader>tv",
+			function()
+				if vim.v.count > 0 then
+					Snacks.terminal.toggle(nil, {
+						count = vim.v.count,
+						env = { SNACKS_TERM_POS = "right" },
+						win = { position = "right", width = 0.4 },
+					})
+					return
+				end
+				local terms = Snacks.terminal.list()
+				local right_visible = false
+				local used = {}
+				for _, t in ipairs(terms) do
+					local info = vim.b[t.buf] and vim.b[t.buf].snacks_terminal
+					if info and info.env and info.env.SNACKS_TERM_POS == "right" and info.id then
+						used[info.id] = t
+					end
+					if t:win_valid() and t.opts.position == "right" then
+						right_visible = true
+					end
+				end
+				if not right_visible then
+					for id = 1, 20 do
+						if used[id] then
+							used[id]:show():focus()
+							return
+						end
+					end
+					Snacks.terminal.open(nil, {
+						count = 1,
+						env = { SNACKS_TERM_POS = "right" },
+						win = { position = "right", width = 0.4 },
+					})
+					return
+				end
+				local next_id = 1
+				while used[next_id] do
+					next_id = next_id + 1
+				end
+				Snacks.terminal.open(nil, {
+					count = next_id,
+					env = { SNACKS_TERM_POS = "right" },
+					win = { position = "right", width = 0.4 },
+				})
+			end,
+			desc = "Terminal Vertical ( Open / Split )",
+		},
+		{
+			"<leader>tf",
+			function()
+				Snacks.terminal.toggle(nil, {
+					count = vim.v.count1,
+					env = { SNACKS_TERM_POS = "float" },
+					win = {
+						position = "float",
+						border = "rounded",
+						width = 0.85,
+						height = 0.85,
+					},
+				})
+			end,
+			desc = "Terminal Float",
+		},
+		{
+			"<leader>tk",
+			function()
+				local buf = vim.api.nvim_get_current_buf()
+				if vim.bo[buf].buftype == "terminal" then
+					vim.api.nvim_buf_delete(buf, { force = true })
+					return
+				end
+				local terms = Snacks.terminal.list()
+				if #terms > 0 then
+					local target = terms[#terms]
+					if target.buf and vim.api.nvim_buf_is_valid(target.buf) then
+						vim.api.nvim_buf_delete(target.buf, { force = true })
+					end
+				else
+					Snacks.notify.info("No active terminal buffers")
+				end
+			end,
+			mode = { "n", "t" },
+			desc = "Kill Current/Last Terminal Buffer",
+		},
+		{
+			"<leader>tK",
+			function()
+				local count = 0
+				for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+					if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "terminal" then
+						pcall(vim.api.nvim_buf_delete, buf, { force = true })
+						count = count + 1
+					end
+				end
+				Snacks.notify.info(("Killed %d terminal buffer(s)"):format(count))
+			end,
+			desc = "Kill All Terminal Buffers",
 		},
 	},
 }

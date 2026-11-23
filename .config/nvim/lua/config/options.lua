@@ -1,6 +1,6 @@
 vim.opt.number = true
 vim.opt.relativenumber = true
-vim.opt.mouse = "a"
+vim.opt.mouse = ""
 vim.opt.hidden = true
 vim.opt.showmode = false
 vim.opt.showcmd = false
@@ -27,4 +27,4 @@ vim.opt.shortmess:append("c")
 vim.opt.splitkeep = "screen"
 vim.opt.maxmempattern = 5000
 vim.o.winborder = "rounded"
-vim.o.scrollback = 10000
+vim.o.scrollback = 2000

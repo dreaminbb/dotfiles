@@ -87,15 +87,6 @@ return {
 				}),
 			})
 
-			cmp.setup.filetype({ "arduino", "ino" }, {
-				sources = cmp.config.sources({
-					{ name = "nvim_lsp" },
-					{ name = "path" },
-				}, {
-					{ name = "buffer", keyword_length = 2 },
-				}),
-			})
-
 			cmp.setup.cmdline({ "/", "?" }, {
 				mapping = cmp.mapping.preset.cmdline(),
 				sources = {

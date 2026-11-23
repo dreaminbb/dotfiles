@@ -1,5 +1,6 @@
 return {
 	"akinsho/toggleterm.nvim",
+	enabled = false, -- snacks.nvim のターミナルに統一
 	version = "*",
 	lazy = false,
 	priority = 1000,

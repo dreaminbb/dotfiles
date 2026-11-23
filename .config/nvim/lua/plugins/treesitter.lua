@@ -18,7 +18,6 @@ return {
 			},
 			ensure_installed = {
 				"bash",
-				"arduino",
 				"c",
 				"cpp",
 				"css",
@@ -42,11 +41,5 @@ return {
 				"swift",
 			},
 		})
-
-		-- Install Arduino queries/parser asynchronously so opening an .ino file
-		-- does not wait for the parser download/build.
-		vim.schedule(function()
-			treesitter.install({ "arduino" })
-		end)
 	end,
 }

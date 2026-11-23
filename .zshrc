@@ -66,7 +66,7 @@ alias g='git'
 alias wat="system_profiler SPPowerDataType | grep Wattage"
 alias t="tmux"
 alias update='brew update && brew upgrade  && brew cleanup && rustup update && bun upgrade'
-alias ls=' lsd --git  --long --all'
+alias ls=' lsd  --long --all'
 alias E="exit"
 alias v="nvim"
 alias esp-idf="source \"/Users/shin/.espressif/tools/activate_idf_v6.1.sh\""
@@ -117,3 +117,5 @@ export PATH="$HOME/.local/bin:$PATH"
 
 export EDITOR="nvim"
 export CMAKE_PREFIX_PATH=/opt/homebrew/opt/llvm
+eval "$(uv generate-shell-completion zsh)"
+eval "$(starship init zsh)"

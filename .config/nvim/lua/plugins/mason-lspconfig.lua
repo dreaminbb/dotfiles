@@ -7,9 +7,7 @@ return {
 		},
 		config = function()
 			require("mason-lspconfig").setup({
-				automatic_enable = {
-					exclude = { "arduino_language_server" },
-				},
+				automatic_enable = {},
 				ensure_installed = {
 					"bashls",
 					"clangd",
