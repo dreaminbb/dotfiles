@@ -7,10 +7,6 @@ export FZF_DEFAULT_COMMAND='fd --type f'
 # auto cd
 setopt auto_cd
 
-function chpwd() {
-	lsd -l
-}
-
 function config() {
 	# \ls と書くことで、alias設定を無視して生のlsコマンドを実行します
 	# -1 (数字の1) をつけると、確実に1行1ファイル名になります
@@ -66,10 +62,12 @@ alias g='git'
 alias wat="system_profiler SPPowerDataType | grep Wattage"
 alias t="tmux"
 alias update='brew update && brew upgrade  && brew cleanup && rustup update && bun upgrade'
-alias ls=' lsd  --long --all'
+alias ls='lsd  --long --all'
 alias E="exit"
 alias v="nvim"
+alias lg="lazygit"
 alias esp-idf="source \"/Users/shin/.espressif/tools/activate_idf_v6.1.sh\""
+
 # fzf の設定を読み込む
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 

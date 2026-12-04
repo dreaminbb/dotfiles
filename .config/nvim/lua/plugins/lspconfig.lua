@@ -33,43 +33,12 @@ return {
 			},
 		})
 
-		local capabilities = lsp_capabilities()
-
 		vim.lsp.config("lua_ls", {
 			capabilities = capabilities,
 			settings = {
 				Lua = {
-					runtime = {
-						version = "LuaJIT",
-					},
 					diagnostics = {
 						globals = { "vim" },
-					},
-					workspace = {
-						checkThirdParty = false,
-						library = {
-							vim.env.VIMRUNTIME,
-						},
-					},
-					telemetry = {
-						enable = false,
-					},
-				},
-			},
-		})
-
-		vim.lsp.config("rust_analyzer", {
-			capabilities = capabilities,
-			settings = {
-				["rust-analyzer"] = {
-					cargo = {
-						allFeatures = true,
-					},
-					checkOnSave = {
-						command = "clippy",
-					},
-					procMacro = {
-						enable = true,
 					},
 				},
 			},
@@ -96,7 +65,7 @@ return {
 			capabilities = capabilities,
 		})
 
-		enable_servers({
+		vim.lsp.enable({
 			"bashls",
 			"clangd",
 			"cssls",

@@ -28,3 +28,4 @@ vim.opt.splitkeep = "screen"
 vim.opt.maxmempattern = 5000
 vim.o.winborder = "rounded"
 vim.o.scrollback = 2000
+vim.opt.guicursor = "n-v-c-i:block"

@@ -21,6 +21,7 @@ return {
 					"node_modules/",
 					".cache/",
 					".venv",
+					"dist",
 					".build",
 				},
 				mappings = {
