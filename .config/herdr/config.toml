@@ -1,0 +1,44 @@
+# herdr configuration (migrated from ~/.tmux.conf)
+
+onboarding = false
+
+[theme]
+# catppuccin (mocha) = tmux の @catppuccin_flavor "mocha" 相当
+name = "catppuccin"
+
+[ui]
+mouse_capture = true
+copy_on_select = true
+# tmux の status-position bottom 相当
+tab_bar_position = "bottom"
+# 左のサイドバーを非表示で起動 (prefix+b で切替)
+sidebar_start_collapsed = true
+sidebar_collapsed_mode = "hidden"
+prompt_new_tab_name = false
+
+[keys]
+# tmux と同じ prefix (ctrl+b)
+prefix = "ctrl+b"
+
+# Ctrl+Alt+hjkl でペイン移動 (vim-tmux-navigator の代替。ctrl+hjkl は vim/シェルと衝突するため)
+focus_pane_left = ["prefix+h", "ctrl+alt+h"]
+focus_pane_down = ["prefix+j", "ctrl+alt+j"]
+focus_pane_up = ["prefix+k", "ctrl+alt+k"]
+focus_pane_right = ["prefix+l", "ctrl+alt+l"]
+
+# Ctrl+Space で次のペインへ
+cycle_pane_next = ["prefix+tab", "ctrl+space"]
+
+# Shift+左右でタブ切替
+previous_tab = ["prefix+p", "shift+left"]
+next_tab = ["prefix+n", "shift+right"]
+
+# Prefix + 矢印でペインリサイズ
+resize_pane_left = "prefix+left"
+resize_pane_down = "prefix+down"
+resize_pane_up = "prefix+up"
+resize_pane_right = "prefix+right"
+
+# Prefix + r で設定再読込 (resize_mode は prefix+shift+r の代わりに移動)
+reload_config = "prefix+r"
+resize_mode = "prefix+shift+r"

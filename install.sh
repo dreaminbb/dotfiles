@@ -15,6 +15,9 @@ TARGETS=(
 	".config/nvim:${HOME}/.config/nvim"
 	".config/ghostty:${HOME}/.config/ghostty"
 	".tmux.conf:${HOME}/.tmux.conf"
+	".config/aerospace:${HOME}/.config/aerospace"
+	".config/borders:${HOME}/.config/borders"
+	".config/herdr:${HOME}/.config/herdr"
 )
 
 echo "Setting up symlinks..."

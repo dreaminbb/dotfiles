@@ -1,3 +1,11 @@
 /.config/nvim/lazy-lock.json
 /.config/nvim/nvim.log
 /.DS_Store
+/.config/herdr/plugins
+/.config/herdr/session-snapshots
+/.config/herdr/plugins.json
+/.config/herdr/herdr.sock.agent
+/.config/herdr/herdr-server.log
+/.config/herdr/herdr-client.log
+/.config/herdr/.plugins.lock
+/.config/herdr/session.json

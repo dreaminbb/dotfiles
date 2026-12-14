@@ -1,119 +1,177 @@
-eval $(thefuck --alias)
+# ==============================================================================
+# Environment & PATH
+# ==============================================================================
+typeset -U path PATH fpath FPATH
 
-eval "$(rbenv init -)"
-
-# 最も標準的な設定
+export BUN_INSTALL="$HOME/.bun"
+export PICO_SDK_PATH="$HOME/SDK/pico/pico-sdk"
+export EDITOR="nvim"
+export CMAKE_PREFIX_PATH="/opt/homebrew/opt/llvm"
 export FZF_DEFAULT_COMMAND='fd --type f'
-# auto cd
+
+path=(
+  "$HOME/.rbenv/shims"
+  "$HOME/.local/bin"
+  "$BUN_INSTALL/bin"
+  "/opt/homebrew/opt/arm-gcc-bin@14/bin"
+  "/Applications/ArmGNUToolchain/15.2.rel1/arm-none-eabi/bin"
+  $path
+)
+
+# ==============================================================================
+# Cache helper for slow init/completion scripts
+# ==============================================================================
+_ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+_ZSH_COMP_DIR="$_ZSH_CACHE_DIR/completions"
+[[ -d "$_ZSH_COMP_DIR" ]] || mkdir -p "$_ZSH_COMP_DIR"
+
+# Cache `eval "$(cmd ...)"` output and regenerate only when the binary updates
+_zsh_cached_eval() {
+  local name=$1 bin=$2
+  shift 2
+  local bin_path="${commands[$bin]}"
+  [[ -n "$bin_path" ]] || return 1
+  local cache="$_ZSH_CACHE_DIR/${name}.zsh"
+  if [[ ! -s "$cache" || "$bin_path" -nt "$cache" ]]; then
+    "$bin_path" "$@" >| "$cache" 2>/dev/null
+  fi
+  source "$cache"
+}
+
+# Cache completion scripts in fpath so compinit lazy-loads them on <Tab>
+if [[ -n "${commands[uv]}" ]]; then
+  _uv_comp="$_ZSH_COMP_DIR/_uv"
+  if [[ ! -s "$_uv_comp" || "${commands[uv]}" -nt "$_uv_comp" ]]; then
+    "${commands[uv]}" generate-shell-completion zsh >| "$_uv_comp" 2>/dev/null
+  fi
+  unset _uv_comp
+fi
+
+# Register completion directories before oh-my-zsh runs compinit
+fpath=("$_ZSH_COMP_DIR" $fpath)
+[[ -s "$HOME/.bun/_bun" ]] && fpath=("$HOME/.bun" $fpath)
+
+# ==============================================================================
+# Shell Options & Completion Style
+# ==============================================================================
 setopt auto_cd
-
-function config() {
-	# \ls と書くことで、alias設定を無視して生のlsコマンドを実行します
-	# -1 (数字の1) をつけると、確実に1行1ファイル名になります
-	local dir=$(\ls -1 ~/.config | fzf)
-
-	# 何も選ばなかったら終了
-	[ -z "$dir" ] && return
-
-	# 移動して開く
-	(cd "$HOME/.config/$dir" && nvim .)
-}
-
-function pj() {
-	cd $HOME/Developer/$(ls $HOME/Developer | fzf)
-	nvim
-}
-
-# complicate
-autoload -Uz compinit
-compinit
-
 zstyle ':completion:*:default' menu select=1
 
-# [MARK] OH-MY-ZSH
+# ==============================================================================
+# Oh My Zsh (optimized: no duplicate compinit, no unused theme, no compfix)
+# ==============================================================================
 export ZSH="$HOME/.oh-my-zsh"
-ZSH_THEME="robbyrussell"
+ZSH_THEME="" # Prompt is managed by starship
+DISABLE_AUTO_UPDATE="true"
+ZSH_DISABLE_COMPFIX="true"
 plugins=(git zsh-autosuggestions)
-source $ZSH/oh-my-zsh.sh
+source "$ZSH/oh-my-zsh.sh"
 
-source $(brew --prefix)/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# ==============================================================================
+# Lazy-loaded / Fast-initialized Tools
+# ==============================================================================
+# rbenv: shims are already in PATH; define wrapper without slow startup rehash
+export RBENV_SHELL=zsh
+rbenv() {
+  local command="${1:-}"
+  (( $# > 0 )) && shift
+  case "$command" in
+    rehash|shell)
+      eval "$(command rbenv "sh-$command" "$@")"
+      ;;
+    *)
+      command rbenv "$command" "$@"
+      ;;
+  esac
+}
 
-eval "$(zoxide init zsh)"
-eval "$(direnv hook zsh)" # ESP-IDF
-# bun completions
-[ -s "/Users/shin/.bun/_bun" ] && source "/Users/shin/.bun/_bun"
+# thefuck: lazy-load on first `fuck` invocation (avoids Python startup cost)
+fuck() {
+  unfunction fuck
+  eval "$(thefuck --alias)"
+  fuck "$@"
+}
 
-# bun
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
+# Cached tool hooks
+_zsh_cached_eval zoxide zoxide init zsh
+_zsh_cached_eval direnv direnv hook zsh
+_zsh_cached_eval starship starship init zsh
 
+# ==============================================================================
+# Keybindings & FZF Widgets
+# ==============================================================================
 # vi motion
 bindkey -v
 
+# fzf の設定を読み込む
+[[ -f ~/.fzf.zsh ]] && source ~/.fzf.zsh
+
+# ファイルパス補完ウィジェット
+fzf-file-path() {
+  local selected_file
+  selected_file=$(find . -maxdepth 3 | fzf)
+  if [[ -n "$selected_file" ]]; then
+    LBUFFER+="$selected_file"
+  fi
+  zle reset-prompt
+}
+zle -N fzf-file-path
+bindkey '^T' fzf-file-path
+
+# ==============================================================================
+# Functions & Aliases
+# ==============================================================================
+function config() {
+  local dir=$(\ls -1 ~/.config | fzf)
+  [[ -z "$dir" ]] && return
+  (cd "$HOME/.config/$dir" && nvim .)
+}
+
+function pj() {
+  local dir=$(ls "$HOME/Developer" | fzf)
+  [[ -z "$dir" ]] && return
+  cd "$HOME/Developer/$dir"
+  nvim
+}
+
 t-fzf() {
-	tmux a -t $(tmux ls | cut -d: -f1 | fzf)
+  tmux a -t "$(tmux ls | cut -d: -f1 | fzf)"
 }
 
 v-f() {
-	nvim $(fzf)
+  nvim "$(fzf)"
 }
 
 alias g='git'
 alias wat="system_profiler SPPowerDataType | grep Wattage"
 alias t="tmux"
-alias update='brew update && brew upgrade  && brew cleanup && rustup update && bun upgrade'
+alias update='brew update && brew upgrade  && brew cleanup && rustup update && brew autoremove && brew cleanup -s && bun upgrade'
 alias ls='lsd  --long --all'
 alias E="exit"
 alias v="nvim"
 alias lg="lazygit"
-alias esp-idf="source \"/Users/shin/.espressif/tools/activate_idf_v6.1.sh\""
+alias esp-idf='source "/Users/shin/.espressif/tools/activate_idf_v6.1.sh"'
 
-# fzf の設定を読み込む
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# ==============================================================================
+# Syntax Highlighting (must be sourced at the very end of .zshrc)
+# ==============================================================================
+_ZSH_HL="${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+[[ -r "$_ZSH_HL" ]] && source "$_ZSH_HL"
+unset _ZSH_HL _ZSH_CACHE_DIR _ZSH_COMP_DIR
+unset -f _zsh_cached_eval
 
-# カスタム履歴検索ウィジェットを定義する例（より高度な設定）
-# この例では、fcの出力から番号を削除してからfzfに渡しています。
-fzf-history-widget() {
-	local selected
-	selected=$(fc -lnr 1 | fzf)
-	if [ -n "$selected" ]; then
-		BUFFER=$selected
-		CURSOR=$#BUFFER
-		zle redisplay
-	fi
-}
-zle -N fzf-history-widget
-bindkey '^r' fzf-history-widget
+# ==============================================================================
+# FZF history
+# ==============================================================================
+source <(fzf --zsh)
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt appendhistory
+fastfetch
 
-fzf-file-path() {
-	# 明示的に find の結果を渡す
-	local selected_file=$(find . -maxdepth 3 | fzf)
-
-	if [ -n "$selected_file" ]; then
-		LBUFFER+="$selected_file"
-	fi
-	zle reset-prompt
-}
-
-# Zshのラインエディタ(ZLE)に「ウィジェット」として登録
-zle -N fzf-file-path
-
-# キーバインドを設定
-bindkey '^T' fzf-file-path
-
-# Pico SDK
-export PICO_SDK_PATH="$HOME/SDK/pico/pico-sdk"
-export PATH="/opt/homebrew/opt/arm-gcc-bin@14/bin:$PATH"
-
-export PATH="/Applications/ArmGNUToolchain/15.2.rel1/arm-none-eabi/bin:$PATH"
-
-# Added by Antigravity CLI installer
-export PATH="/Users/shin/.local/bin:$PATH"
-export PATH="/Users/shin/.local/bin:$PATH"
-
-export PATH="$HOME/.local/bin:$PATH"
-
-export EDITOR="nvim"
-export CMAKE_PREFIX_PATH=/opt/homebrew/opt/llvm
-eval "$(uv generate-shell-completion zsh)"
-eval "$(starship init zsh)"
+# herdr-automatic-rename: live tab naming hook
+for _f in $HOME/.config/herdr/plugins/github-installations/herdr-automatic-rename-*/*/checkout/shell/hook.zsh(N) \
+          $HOME/.config/herdr/plugins/github/herdr-automatic-rename-*/shell/hook.zsh(N); do
+  source $_f; break
+done

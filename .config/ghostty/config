@@ -1,14 +1,13 @@
 # Managed by dotfiles.
 theme = Catppuccin Mocha
 font-family = "Jetbrain Nerd Font Prop"
-font-size = 13
+font-size = 14
 
 clipboard-read = allow
 copy-on-select = clipboard
 macos-titlebar-proxy-icon = hidden
 macos-titlebar-style = hidden
 shell-integration = zsh
-window-vsync = false
 macos-option-as-alt = true
 
 background-opacity = 0.95
